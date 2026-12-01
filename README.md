@@ -22,6 +22,8 @@ Chat widget  ◄──────────── answer with product links �
 | File | Purpose |
 |---|---|
 | `data/products.csv` | Your catalog. Columns: `id, name_en, name_ar, category_en, category_ar, purity, weight_grams, description_en, description_ar` (`id`, `name_en`, `purity` required; optional `price_sar`, `stock`, `url` are used if present) |
+| `data/categories.csv` | Store section link for each product category. Columns: `category_en, category_ar, url`; `category_en` must match `products.csv` exactly. A product's own `url` takes priority. Read at server start, so after editing it just restart the server (no re-ingest) |
+| `data/site_sections.csv` | Reference list of all section pages on nashigold.com (not read by the app) |
 | `data/*.md` | Policies & FAQs (shipping, returns, karats, sizing…); add as many files as you like |
 | `ingest.py` | Builds the knowledge base, so re-run it after any data change |
 | `rag.py` | Embeddings + vector search |
