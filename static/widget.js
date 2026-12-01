@@ -68,7 +68,9 @@
       }
       return wa;
     }
-    var gap = Math.max(0, Math.round(window.innerHeight - r.bottom));
+    // Line up the bubble's middle with the WhatsApp icon's middle.
+    var waCenter = window.innerHeight - (r.top + r.height / 2); // px from viewport bottom
+    var gap = Math.max(0, Math.round(waCenter - btn.offsetHeight / 2));
     if (gap !== lastGap) {
       lastGap = gap;
       btn.style.bottom = gap + "px";
