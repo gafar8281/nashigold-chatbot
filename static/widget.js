@@ -11,10 +11,10 @@
   var history = [];
 
   var css = `
-  #ng-btn{position:fixed;bottom:20px;right:20px;width:84px;height:84px;padding:0;background:transparent;border:none;cursor:pointer;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25));transition:transform .15s ease;z-index:99999}
+  #ng-btn{position:fixed;bottom:20px;right:20px;width:84px;height:84px;padding:0;background:transparent;border:none;cursor:pointer;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25));transition:transform .15s ease,bottom .25s ease;z-index:99999}
   #ng-btn:hover{transform:scale(1.06)}
   #ng-btn img{width:100%;height:100%;object-fit:contain;display:block}
-  #ng-box{position:fixed;bottom:116px;right:20px;width:360px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.2);display:none;flex-direction:column;overflow:hidden;z-index:99999;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  #ng-box{position:fixed;bottom:116px;right:20px;width:360px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.2);display:none;flex-direction:column;overflow:hidden;z-index:99999;transition:bottom .25s ease;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
   #ng-head{background:${GOLD};color:#fff;padding:14px 16px;font-weight:600}
   #ng-head small{display:block;font-weight:400;opacity:.85}
   #ng-msgs{flex:1;overflow-y:auto;padding:12px;background:#faf8f3}
@@ -52,6 +52,55 @@
     '<form id="ng-form"><input id="ng-in" dir="auto" autocomplete="off" placeholder="Type a message… اكتب رسالتك"/><button id="ng-send">Send</button></form>';
   document.body.appendChild(btn);
   document.body.appendChild(box);
+
+  // Follow the store's WhatsApp button (Salla theme: #wa-angel) up and down,
+  // e.g. when it "moves up" for the payment/checkout bar. Bubble stays on the
+  // opposite side; only the vertical position is copied.
+  var lastGap = null;
+  function syncPos() {
+    var wa = document.getElementById("wa-angel") || document.querySelector(".wa-angel");
+    var r = wa && wa.getBoundingClientRect();
+    if (!r || r.height === 0) {
+      if (lastGap !== null) {
+        // Anchor gone or hidden: fall back to the CSS defaults.
+        btn.style.bottom = box.style.bottom = box.style.maxHeight = "";
+        lastGap = null;
+      }
+      return wa;
+    }
+    var gap = Math.max(0, Math.round(window.innerHeight - r.bottom));
+    if (gap !== lastGap) {
+      lastGap = gap;
+      btn.style.bottom = gap + "px";
+      box.style.bottom = (gap + btn.offsetHeight + 12) + "px";
+      box.style.maxHeight = "calc(100vh - " + (gap + btn.offsetHeight + 24) + "px)";
+    }
+    return wa;
+  }
+  var queued = false, watched = null, attrObs = null;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () {
+      queued = false;
+      var wa = syncPos();
+      if (wa && wa !== watched && window.MutationObserver) {
+        // Watch the WhatsApp button itself for class/style changes (move-up).
+        if (attrObs) attrObs.disconnect();
+        attrObs = new MutationObserver(schedule);
+        attrObs.observe(wa, { attributes: true, attributeFilter: ["class", "style"] });
+        wa.addEventListener("transitionend", schedule);
+        watched = wa;
+      }
+    });
+  }
+  if (window.MutationObserver)
+    new MutationObserver(schedule).observe(document.body, { childList: true });
+  ["resize", "scroll", "orientationchange"].forEach(function (ev) {
+    window.addEventListener(ev, schedule, { passive: true });
+  });
+  setInterval(schedule, 500); // safety net for theme changes no observer sees
+  schedule();
 
   var msgs = box.querySelector("#ng-msgs");
   var form = box.querySelector("#ng-form");
